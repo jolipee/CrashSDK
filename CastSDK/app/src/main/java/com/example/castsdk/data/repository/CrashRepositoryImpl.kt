@@ -7,7 +7,6 @@ class CrashRepositoryImpl(
     private val apiService: CrashApiService,
     private val crashDao: CrashDao
 ) {
-    // Tenta enviar. Se falhar (sem internet), salva no Room [cite: 158, 190]
     suspend fun handleReport(apiKey: String, json: String) {
         try {
             val response = apiService.sendReport(apiKey, json)
@@ -20,20 +19,21 @@ class CrashRepositoryImpl(
     }
 
     private suspend fun saveOffline(json: String) {
-        crashDao.insert(CrashEntity(jsonPayload = json))
+        // Atualizado: Usando CrashReportEntity e incluindo o status inicial
+        crashDao.insert(CrashReportEntity(jsonPayload = json, status = "PENDING"))
     }
 
-    // Valida envio e retry automático na próxima sessão [cite: 36, 163]
     suspend fun syncReports(apiKey: String) {
         val pending = crashDao.getAllPending()
         pending.forEach { entity ->
             try {
                 val response = apiService.sendReport(apiKey, entity.jsonPayload)
                 if (response.isSuccessful) {
-                    crashDao.delete(entity) // Se enviou, remove da fila offline [cite: 167]
+                    // Opcional: Em vez de deletar, você pode usar o crashDao.update com status "SENT"
+                    crashDao.delete(entity) 
                 }
             } catch (e: Exception) {
-                // Se falhar de novo, mantém no Room para a próxima tentativa
+                // Mantém como PENDING no Room
             }
         }
     }

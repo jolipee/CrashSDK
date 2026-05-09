@@ -1,15 +1,21 @@
-package com.example.crash_monitoring_sdk.data.local
+package com.example.castsdk.data.local // Certifique-se de que o package bate com suas pastas
 
 import androidx.room.*
 
 @Dao
 interface CrashDao {
-    @Insert
-    suspend fun insert(entity: CrashEntity)
+    // Agora usando o nome correto: CrashReportEntity
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(entity: CrashReportEntity)
 
-    @Query("SELECT * FROM crash_reports")
-    suspend fun getAllPending(): List<CrashEntity>
+    // Ajustado para filtrar apenas os que o status é 'PENDING'
+    @Query("SELECT * FROM crash_reports WHERE status = 'PENDING'")
+    suspend fun getAllPending(): List<CrashReportEntity>
+
+    // Caso precise atualizar o status de PENDING para SENT
+    @Update
+    suspend fun update(entity: CrashReportEntity)
 
     @Delete
-    suspend fun delete(entity: CrashEntity)
+    suspend fun delete(entity: CrashReportEntity)
 }
